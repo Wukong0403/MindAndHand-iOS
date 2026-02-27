@@ -15,6 +15,9 @@ struct MediaScreen: View {
     @State private var fullScreenVideoURL: URL? = nil
     @State private var fullScreenImageURL: URL? = nil
     @State private var showFABMenu = false
+    @State private var showDualPlayer = false
+    @State private var showQuadPlayer = false
+    @State private var multiVideoURLs: [URL] = []
 
     private var localImages: [(url: URL, thumbnail: URL?)] {
         MediaManager.scanImages()
@@ -73,10 +76,25 @@ struct MediaScreen: View {
 
                 if isMultiSelectMode && !selectedIndices.isEmpty {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button(role: .destructive) {
-                            deleteSelected()
-                        } label: {
-                            Label("删除(\(selectedIndices.count))", systemImage: "trash")
+                        HStack(spacing: 12) {
+                            Button(role: .destructive) {
+                                deleteSelected()
+                            } label: {
+                                Label("删除(\(selectedIndices.count))", systemImage: "trash")
+                            }
+
+                            // Multi-video play button (only for video tab, 2 or 4 selected)
+                            if selectedTab == 0 && (selectedIndices.count == 2 || selectedIndices.count == 4) {
+                                Button {
+                                    launchMultiVideoPlayer()
+                                } label: {
+                                    Label(
+                                        selectedIndices.count == 2 ? "双屏播放" : "四屏播放",
+                                        systemImage: selectedIndices.count == 2 ? "rectangle.split.2x1.fill" : "rectangle.split.2x2.fill"
+                                    )
+                                }
+                                .tint(AppTheme.primary)
+                            }
                         }
                     }
                 }
@@ -104,6 +122,12 @@ struct MediaScreen: View {
             }
             .fullScreenCover(item: $fullScreenImageURL) { url in
                 ImagePreviewView(url: url)
+            }
+            .fullScreenCover(isPresented: $showDualPlayer) {
+                DualVideoPlayerView(urls: multiVideoURLs)
+            }
+            .fullScreenCover(isPresented: $showQuadPlayer) {
+                QuadVideoPlayerView(urls: multiVideoURLs)
             }
         }
     }
@@ -268,6 +292,24 @@ struct MediaScreen: View {
         selectedVideoItems.removeAll()
     }
 
+    // MARK: - Multi-video playback
+    private func launchMultiVideoPlayer() {
+        let videos = localVideos
+        let urls = selectedIndices.sorted().compactMap { index -> URL? in
+            guard index < videos.count else { return nil }
+            return videos[index].url
+        }
+        multiVideoURLs = urls
+        selectedIndices.removeAll()
+        isMultiSelectMode = false
+
+        if urls.count == 2 {
+            showDualPlayer = true
+        } else if urls.count == 4 {
+            showQuadPlayer = true
+        }
+    }
+
     // MARK: - Delete
     private func deleteSelected() {
         let items = currentItems
@@ -326,6 +368,135 @@ struct VideoPlayerView: View {
             .padding(.leading, 20)
         }
         .background(.black)
+    }
+}
+
+// MARK: - Dual Video Player View (2 videos side by side)
+struct DualVideoPlayerView: View {
+    let urls: [URL]
+    @Environment(\.dismiss) private var dismiss
+    @State private var players: [AVPlayer] = []
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.black.ignoresSafeArea()
+
+            GeometryReader { geometry in
+                VStack(spacing: 2) {
+                    ForEach(0..<min(urls.count, 2), id: \.self) { index in
+                        VideoPlayer(player: players.count > index ? players[index] : nil)
+                            .frame(height: (geometry.size.height - 2) / 2)
+                    }
+                }
+            }
+            .ignoresSafeArea()
+
+            closeButton
+        }
+        .onAppear { setupPlayers() }
+        .onDisappear { cleanupPlayers() }
+    }
+
+    private var closeButton: some View {
+        Button {
+            dismiss()
+        } label: {
+            Image(systemName: "xmark.circle.fill")
+                .font(.title)
+                .foregroundStyle(.white)
+                .shadow(radius: 4)
+        }
+        .padding(.top, 50)
+        .padding(.leading, 20)
+    }
+
+    private func setupPlayers() {
+        players = urls.prefix(2).map { url in
+            let player = AVPlayer(url: url)
+            player.play()
+            return player
+        }
+    }
+
+    private func cleanupPlayers() {
+        for player in players {
+            player.pause()
+        }
+        players.removeAll()
+    }
+}
+
+// MARK: - Quad Video Player View (4 videos in 2x2 grid)
+struct QuadVideoPlayerView: View {
+    let urls: [URL]
+    @Environment(\.dismiss) private var dismiss
+    @State private var players: [AVPlayer] = []
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.black.ignoresSafeArea()
+
+            GeometryReader { geometry in
+                let cellWidth = (geometry.size.width - 2) / 2
+                let cellHeight = (geometry.size.height - 2) / 2
+
+                VStack(spacing: 2) {
+                    HStack(spacing: 2) {
+                        if players.count > 0 {
+                            VideoPlayer(player: players[0])
+                                .frame(width: cellWidth, height: cellHeight)
+                        }
+                        if players.count > 1 {
+                            VideoPlayer(player: players[1])
+                                .frame(width: cellWidth, height: cellHeight)
+                        }
+                    }
+                    HStack(spacing: 2) {
+                        if players.count > 2 {
+                            VideoPlayer(player: players[2])
+                                .frame(width: cellWidth, height: cellHeight)
+                        }
+                        if players.count > 3 {
+                            VideoPlayer(player: players[3])
+                                .frame(width: cellWidth, height: cellHeight)
+                        }
+                    }
+                }
+            }
+            .ignoresSafeArea()
+
+            closeButton
+        }
+        .onAppear { setupPlayers() }
+        .onDisappear { cleanupPlayers() }
+    }
+
+    private var closeButton: some View {
+        Button {
+            dismiss()
+        } label: {
+            Image(systemName: "xmark.circle.fill")
+                .font(.title)
+                .foregroundStyle(.white)
+                .shadow(radius: 4)
+        }
+        .padding(.top, 50)
+        .padding(.leading, 20)
+    }
+
+    private func setupPlayers() {
+        players = urls.prefix(4).map { url in
+            let player = AVPlayer(url: url)
+            player.play()
+            return player
+        }
+    }
+
+    private func cleanupPlayers() {
+        for player in players {
+            player.pause()
+        }
+        players.removeAll()
     }
 }
 
