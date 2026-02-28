@@ -5,6 +5,7 @@ import UserNotifications
 @main
 struct MindAndHandApp: App {
     @State private var viewModel = AppViewModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
@@ -37,5 +38,10 @@ struct MindAndHandApp: App {
                 }
         }
         .modelContainer(sharedModelContainer)
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                viewModel.checkAndResetDailyTasks()
+            }
+        }
     }
 }

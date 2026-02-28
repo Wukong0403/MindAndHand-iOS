@@ -98,7 +98,7 @@ struct DebtScreen: View {
 
     // MARK: - Debt List
     private var debtList: some View {
-        LazyVStack(spacing: 1) {
+        VStack(spacing: 1) {
             ForEach(filteredDebts, id: \.id) { debt in
                 debtRow(debt)
             }
@@ -127,7 +127,7 @@ struct DebtScreen: View {
         }
         .padding(.vertical, AppTheme.Spacing.sm)
         .padding(.horizontal, AppTheme.Spacing.md)
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+        .contextMenu {
             Button(role: .destructive) {
                 viewModel.deleteDebt(debt)
             } label: {

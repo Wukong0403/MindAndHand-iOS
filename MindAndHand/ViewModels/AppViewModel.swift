@@ -122,9 +122,9 @@ final class AppViewModel {
         guard let context = modelContext else { return }
         let todo = TodoItem(
             title: title,
-            category: category,
             reminderEnabled: reminderDateTime != nil,
-            reminderDateTime: reminderDateTime
+            reminderDateTime: reminderDateTime,
+            category: category
         )
         context.insert(todo)
         try? context.save()

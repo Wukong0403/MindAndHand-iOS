@@ -384,8 +384,13 @@ struct DualVideoPlayerView: View {
             GeometryReader { geometry in
                 VStack(spacing: 2) {
                     ForEach(0..<min(urls.count, 2), id: \.self) { index in
-                        VideoPlayer(player: players.count > index ? players[index] : nil)
-                            .frame(height: (geometry.size.height - 2) / 2)
+                        if players.count > index {
+                            VideoPlayer(player: players[index])
+                                .frame(height: (geometry.size.height - 2) / 2)
+                        } else {
+                            Color.black
+                                .frame(height: (geometry.size.height - 2) / 2)
+                        }
                     }
                 }
             }

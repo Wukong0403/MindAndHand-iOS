@@ -60,7 +60,7 @@ struct TodoItemRow: View {
         .padding(.vertical, AppTheme.Spacing.sm)
         .padding(.horizontal, AppTheme.Spacing.md)
         .background(Color(.systemBackground))
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+        .contextMenu {
             Button(role: .destructive, action: onDelete) {
                 Label("删除", systemImage: "trash")
             }

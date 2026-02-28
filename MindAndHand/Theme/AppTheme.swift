@@ -1,22 +1,34 @@
 import SwiftUI
 
 enum AppTheme {
-    // MARK: - Colors (matching Android #006A6A teal theme)
-    static let primary = Color(hex: "006A6A")
-    static let primaryContainer = Color(hex: "6FF7F7")
+    // MARK: - Adaptive Colors (auto-switch light/dark)
+    static let primary = Color("PrimaryColor", bundle: nil)
+    static let primaryContainer = Color("PrimaryContainerColor", bundle: nil)
+
+    // Fallback adaptive colors using SwiftUI
+    static var adaptivePrimary: Color {
+        Color(light: Color(hex: "006A6A"), dark: Color(hex: "4DDADA"))
+    }
+    static var adaptivePrimaryContainer: Color {
+        Color(light: Color(hex: "6FF7F7"), dark: Color(hex: "004F4F"))
+    }
+    static var adaptiveBackground: Color {
+        Color(light: Color(hex: "F5F3F0"), dark: Color(hex: "191C1C"))
+    }
+    static var adaptiveSurface: Color {
+        Color(light: .white, dark: Color(hex: "1E2121"))
+    }
+    static var adaptiveSurfaceVariant: Color {
+        Color(light: Color(hex: "F0EDE8"), dark: Color(hex: "3F4949"))
+    }
+
+    // Static colors for non-adaptive contexts
     static let secondary = Color(hex: "4A6363")
     static let tertiary = Color(hex: "4B607C")
     static let error = Color(hex: "BA1A1A")
     static let background = Color(hex: "F5F3F0")
     static let surface = Color.white
     static let surfaceVariant = Color(hex: "F0EDE8")
-
-    // Dark mode variants
-    static let primaryDark = Color(hex: "4DDADA")
-    static let primaryContainerDark = Color(hex: "004F4F")
-    static let backgroundDark = Color(hex: "191C1C")
-    static let surfaceDark = Color(hex: "191C1C")
-    static let surfaceVariantDark = Color(hex: "3F4949")
 
     // Category colors
     static let lifeColor = Color(hex: "006A6A")
@@ -78,5 +90,16 @@ extension Color {
             blue: Double(b) / 255,
             opacity: Double(a) / 255
         )
+    }
+
+    init(light: Color, dark: Color) {
+        self.init(uiColor: UIColor { traitCollection in
+            switch traitCollection.userInterfaceStyle {
+            case .dark:
+                return UIColor(dark)
+            default:
+                return UIColor(light)
+            }
+        })
     }
 }
